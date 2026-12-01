@@ -63,6 +63,9 @@ Run `createMod` with your mod name:
 
 # With a custom group / namespace
 ./gradlew createMod -Pname=my-new-mod -Pgroup=dev.strangequark.mymod
+
+# With optional datagen and/or platform helper scaffolding enabled
+./gradlew createMod -Pname=my-new-mod -Pdatagen=true -PplatformHelpers=true
 ```
 
 **Defaults:** If flags are not provided, values are taken from the root `gradle.properties`:
@@ -114,7 +117,7 @@ Loader-local access files also work when `common` is removed:
 
 * **Common subproject:** Develop the majority of your mod in each mod's `common` project. It compiles against vanilla Minecraft (via NeoForm) and contains shared logic and mixins. Common code cannot access loader-specific APIs.
 * **Loader subprojects:** The `fabric` and `neoforge` projects load the common code and define platform-specific implementations. They have access to all common code, but common code cannot directly access loader code.
-* **Platform abstraction:** To call platform-specific logic from common code, use the included `IPlatformHelper` interface via Java's `ServiceLoader` (`Services.PLATFORM`).
+* **Platform abstraction:** When `-PplatformHelpers=true` is passed to `createMod`, `IPlatformHelper` and `Services.PLATFORM` are generated so common code can call platform-specific logic via Java's `ServiceLoader`.
 
 ## Decompiled Sources & Search Navigation
 
