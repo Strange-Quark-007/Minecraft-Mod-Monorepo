@@ -110,10 +110,7 @@ publishMods {
                 environment = mrEnv
             }
             targetMcVersions.each { ver -> minecraftVersions.add(ver) }
-            if (sub.name == 'fabric') {
-                requires 'fabric-api'
-            }
-            allPublishRequires.each { dep -> if (dep != 'fabric-api') requires dep }
+            allPublishRequires.each { dep -> requires dep }
             allPublishOptional.each { dep -> optional dep }
         }
     }
@@ -126,10 +123,7 @@ publishMods {
             client = isClient
             server = isServer
             targetMcVersions.each { ver -> minecraftVersions.add(ver) }
-            if (sub.name == 'fabric') {
-                requires 'fabric-api'
-            }
-            allPublishRequires.each { dep -> if (dep != 'fabric-api') requires dep }
+            allPublishRequires.each { dep -> requires dep }
             allPublishOptional.each { dep -> optional dep }
         }
     }

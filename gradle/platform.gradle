@@ -107,6 +107,7 @@ sub.processResources {
             'description'                  : sub.description,
             'license'                      : sub.ext.mod_license,
             'credits'                      : sub.ext.credits,
+            'homepage'                     : modProp('homepage') ?: '',
 
             // Core Environment
             'java_version'                 : modProp('java_version'),
