@@ -141,7 +141,7 @@ tasks.register('createMod') {
         if (!rawName || rawName.isEmpty()) {
             throw new GradleException(
                     "Mod name is required.\n" +
-                            "Usage: ./gradlew createMod -Pname=<mod-name> [-Pgroup=<custom.group>] [-Pdatagen=true]\n" +
+                            "Usage: ./gradlew createMod -Pname=<mod-name> [-Pgroup=<custom.group>] [-Pdatagen=true] [-PplatformHelpers=true]\n" +
                             "Example: ./gradlew createMod -Pname=my-new-mod -Pgroup=dev.strangequark.mymod"
             )
         }
@@ -188,17 +188,21 @@ tasks.register('createMod') {
         def modVer = (cliProps['mod_version'] ?: cliProps['version'] ?: rootProject.findProperty('version') ?: '1.0.0').toString().replaceAll(/^["']+|["']+$/, '').trim()
         def desc = (cliProps['description'] ?: "${modDisplayName} mod in the monorepo.").toString().replaceAll(/^["']+|["']+$/, '').trim()
 
-        def rawDatagen = cliProps['datagen']?.replaceAll(/^["']+|["']+$/, '')?.trim()?.toLowerCase()
-        boolean enableDatagen
-        if (!rawDatagen) {
-            enableDatagen = false
-        } else if (rawDatagen in ['true', 'on', 'yes', '1']) {
-            enableDatagen = true
-        } else if (rawDatagen in ['false', 'off', 'no', '0']) {
-            enableDatagen = false
-        } else {
-            throw new GradleException("Invalid -Pdatagen value '${cliProps['datagen']}'. Use true/false or on/off.")
+        def parseBoolFlag = { String flagName ->
+            def raw = cliProps[flagName]?.replaceAll(/^["']+|["']+$/, '')?.trim()?.toLowerCase()
+            if (!raw) {
+                return false
+            } else if (raw in ['true', 'on', 'yes', '1']) {
+                return true
+            } else if (raw in ['false', 'off', 'no', '0']) {
+                return false
+            } else {
+                throw new GradleException("Invalid -P${flagName} value '${cliProps[flagName]}'. Use true/false or on/off.")
+            }
         }
+
+        boolean enableDatagen = parseBoolFlag('datagen')
+        boolean enablePlatformHelpers = parseBoolFlag('platformHelpers')
 
         // Baseline template tokens
         def templateGroup = "com.example.template"
@@ -210,14 +214,15 @@ tasks.register('createMod') {
 
         logger.lifecycle("==================================================")
         logger.lifecycle(" Creating Mod: ${modDisplayName}")
-        logger.lifecycle("   Directory:  mods/${modSlug}/")
-        logger.lifecycle("   Mod ID:     ${modId}")
-        logger.lifecycle("   Package:    ${targetGroup}")
-        logger.lifecycle("   Main Class: ${mainClassName}")
-        logger.lifecycle("   Version:    ${modVer}")
-        logger.lifecycle("   Author:     ${author}")
-        logger.lifecycle("   License:    ${license}")
-        logger.lifecycle("   Datagen:    ${enableDatagen ? 'enabled' : 'disabled'}")
+        logger.lifecycle("   Directory:        mods/${modSlug}/")
+        logger.lifecycle("   Mod ID:           ${modId}")
+        logger.lifecycle("   Package:          ${targetGroup}")
+        logger.lifecycle("   Main Class:       ${mainClassName}")
+        logger.lifecycle("   Version:          ${modVer}")
+        logger.lifecycle("   Author:           ${author}")
+        logger.lifecycle("   License:          ${license}")
+        logger.lifecycle("   Datagen:          ${enableDatagen ? 'enabled' : 'disabled'}")
+        logger.lifecycle("   Platform Helpers: ${enablePlatformHelpers ? 'enabled' : 'disabled'}")
         logger.lifecycle("==================================================")
 
         // Extract and transform blueprint files
@@ -228,6 +233,11 @@ tasks.register('createMod') {
 
                 def entryName = entry.name.replace('\\', '/')
                 if (!enableDatagen && entryName.endsWith('/ModDataGenerator.java')) {
+                    return
+                }
+                if (!enablePlatformHelpers && (
+                        entryName.contains('/platform/') ||
+                        entryName.endsWith("/META-INF/services/${templateGroup}.platform.services.IPlatformHelper"))) {
                     return
                 }
                 def destName = entryName
@@ -265,8 +275,7 @@ tasks.register('createMod') {
                     content = content.replace("mod_id=template", "mod_id=${modId}")
                     content = content.replace("mod_name=Template Mod", "mod_name=${modDisplayName}")
                     content = content.replace("version=1.0.0", "version=${modVer}")
-                    content = content.replace("group=com.example.template", "group=${targetGroup}")
-                    content = content.replace("mod_author=Strange Quark", "mod_author=${author}")
+                    content = content.replace("group=com.example.template", cliProps['mod_author'] ? "group=${targetGroup}\nmod_author=${author}" : "group=${targetGroup}")
                     content = content.replace("description=A modular mod component in the monorepo.", "description=${desc}")
                     content = content.replace("license=MIT", "license=${license}")
                     if (!enableDatagen) {
